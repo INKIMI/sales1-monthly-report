@@ -108,6 +108,12 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yel);outline-
 .photo label{position:relative;z-index:1;font-size:14px;color:var(--teal);background:var(--bg);padding:10px 14px;border-radius:999px;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .photo.has label{opacity:.85;position:absolute;right:8px;bottom:8px;font-size:13px;padding:6px 10px;min-height:0}
 .photo input{position:absolute;width:1px;height:1px;opacity:0}
+.photo img.zoom{cursor:zoom-in;transition:transform .2s}.photo img.zoom:hover{transform:scale(1.03)}.photo img.zoom:focus-visible{outline:3px solid var(--yel);outline-offset:-3px}
+.lb{border:0;padding:0;background:transparent;max-width:min(1100px,94vw);max-height:92vh;overflow:visible}
+.lb::backdrop{background:rgba(10,14,18,.82)}
+.lb img{display:block;max-width:min(1100px,94vw);max-height:84vh;width:auto;height:auto;border-radius:10px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.lb p{margin:10px 2px 0;color:#fff;font-size:15px;text-align:center}
+.lbx{position:absolute;top:-14px;right:-14px;width:44px;height:44px;min-height:44px;padding:0;margin:0;border-radius:50%;background:#fff;color:#101418;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .photo label:focus-within{outline:3px solid var(--yel)}
 .figs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:4px -20px -20px;border-top:1px solid var(--line)}
 .k{padding:22px 24px 20px;display:flex;flex-direction:column;gap:14px}
@@ -197,6 +203,7 @@ body.editing .drawer{transform:none}
 </div>
 <footer><div class="wrap">매월 첫째 주 발행 · 편집 담당 기획 · <span id="updated"></span></div></footer>
 
+<dialog id="lb" class="lb" aria-label="사진 크게 보기"><img id="lbImg" alt=""><p id="lbCap"></p><button id="lbClose" class="lbx" type="button" aria-label="닫기">✕</button></dialog>
 <aside class="drawer" id="drawer" aria-label="편집" inert="">
   <div class="dh"><h2>내용 편집</h2><button class="btn2" id="closeBtn" type="button">닫기</button></div>
   <form class="db" id="form" autocomplete="off"></form>
@@ -234,7 +241,7 @@ function render(){
   $("wins").innerHTML=D.wins.slice().sort((x,y)=>num(y[3])-num(x[3])).map(w=>`<tr><td>${esc(w[0])}</td><td>${esc(w[1])}</td><td><span class="tag">${esc(w[2])}</span></td><td class="r num">${esc(w[3])}</td></tr>`).join("");
   $("ar").innerHTML=D.ar.slice().sort((x,y)=>num(y[3])-num(x[3])).map(a=>`<tr><td>${esc(a[0])}</td><td>${esc(a[1])}</td><td><span class="tag">${esc(a[2])}</span></td><td class="r num">${esc(a[3])}</td></tr>`).join("");
   $("qas").innerHTML=D.qa.map((q,i)=>`<details${i?"":" open"}><summary>${esc(q.q)}</summary><p>${esc(q.a)}</p></details>`).join("");
-  $("newsList").innerHTML=D.news.map(n=>{const u=safeImg(n.img);return `<div class="card"><div class="photo${u?" has":""}">${u?`<img alt="" src="${esc(u)}">`:`<span class="st">사진 없음</span>`}</div><b>${esc(n.tag)}</b><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></div>`}).join("");
+  $("newsList").innerHTML=D.news.map(n=>{const u=safeImg(n.img);return `<div class="card"><div class="photo${u?" has":""}">${u?`<img class="zoom" tabindex="0" role="button" alt="${esc(n.title||n.tag)} 사진 크게 보기" data-cap="${esc(n.title||n.tag)}" src="${esc(u)}">`:`<span class="st">사진 없음</span>`}</div><b>${esc(n.tag)}</b><h3>${esc(n.title)}</h3><p>${esc(n.body)}</p></div>`}).join("");
   $("letter").hidden=!D.letter.show;$("navLetter").hidden=!D.letter.show;
   $("letterBody").innerHTML=D.letter.text.split(/\n\s*\n|\n/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join("");
   $("sig").textContent=D.letter.sig;
@@ -292,6 +299,11 @@ function openEd(){VIEW=-1;render();snapshot=JSON.stringify(D);buildForm();docume
 function closeEd(){document.body.classList.remove("editing");$("drawer").inert=true}
 $("editBtn").addEventListener("click",openEd);
 $("issueSel").addEventListener("change",ev=>{VIEW=+ev.target.value;render();scrollTo(0,0)});
+function openLb(img){const d=$("lb");if(!d.showModal)return;$("lbImg").src=img.src;$("lbCap").textContent=img.dataset.cap||"";d.showModal()}
+$("newsList").addEventListener("click",ev=>{const im=ev.target.closest("img.zoom");if(im)openLb(im)});
+$("newsList").addEventListener("keydown",ev=>{const im=ev.target.closest("img.zoom");if(im&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();openLb(im)}});
+$("lbClose").addEventListener("click",()=>$("lb").close());
+$("lb").addEventListener("click",ev=>{if(ev.target.id==="lb")$("lb").close()});
 $("dlBtn").addEventListener("click",async()=>{
   if(!downloads)return;st("파일 만드는 중…");
   try{const html=await exportHtml();await downloads.save({filename:"영업1담당_Monthly_Report_"+String(D.issue).replace(/[^0-9A-Za-z.\-]/g,"")+".html",data:html});st("내려받기를 요청했습니다")}
